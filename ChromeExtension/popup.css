@@ -1,0 +1,5 @@
+body { width: 260px; padding: 12px; font: 14px system-ui, sans-serif; }
+h1 { font-size: 16px; margin: 0 0 10px; }
+button, input { width: 100%; box-sizing: border-box; padding: 6px; margin-bottom: 8px; }
+.row { display: flex; gap: 8px; }
+.row button { flex: 1; }

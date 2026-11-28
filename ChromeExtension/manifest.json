@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Page Helper",
+  "version": "0.1.0",
+  "description": "Starter extension: count words on the current page and highlight a search term.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "action": {
+    "default_title": "Page Helper",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}
