@@ -1,5 +1,53 @@
-// Service worker: runs on install and can handle long-lived events.
-chrome.runtime.onInstalled.addListener(() => {
-  chrome.storage.local.set({ lastTerm: "" });
-  console.log("Page Helper installed");
+// Bridges the popup to the native yt-dlp helper and keeps progress in
+// chrome.storage.session so the popup can show it even after being closed.
+const HOST = "com.playground.ytdlp_bridge";
+let port = null;
+
+function setStatus(status) {
+  chrome.storage.session.set({ status });
+  const text =
+    status.state === "downloading" ? `${Math.round(status.percent || 0)}` :
+    status.state === "done" ? "OK" :
+    status.state === "error" ? "!" : "";
+  chrome.action.setBadgeText({ text });
+}
+
+function startDownload({ url, quality }) {
+  if (port) return { ok: false, error: "A download is already running." };
+
+  setStatus({ state: "downloading", percent: 0, message: "Starting…" });
+  port = chrome.runtime.connectNative(HOST);
+
+  port.onMessage.addListener((msg) => {
+    if (msg.type === "progress") {
+      setStatus({ state: "downloading", percent: msg.percent, message: msg.line });
+    } else if (msg.type === "done") {
+      setStatus({ state: "done", percent: 100, message: msg.file || "Saved." });
+    } else if (msg.type === "error") {
+      setStatus({ state: "error", message: msg.message });
+    }
+  });
+
+  port.onDisconnect.addListener(() => {
+    const err = chrome.runtime.lastError;
+    chrome.storage.session.get("status", ({ status }) => {
+      if (status && status.state === "downloading") {
+        setStatus({
+          state: "error",
+          message: err
+            ? `Native helper not reachable: ${err.message}. Did you run native/install.sh?`
+            : "Helper exited unexpectedly.",
+        });
+      }
+    });
+    port = null;
+  });
+
+  port.postMessage({ action: "download", url, quality });
+  return { ok: true };
+}
+
+chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  if (msg.type === "download") sendResponse(startDownload(msg));
+  return false;
 });

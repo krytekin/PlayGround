@@ -5,14 +5,20 @@
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
-    <h1>Page Helper</h1>
-    <button id="count">Count words</button>
-    <p id="result" aria-live="polite"></p>
-    <input id="term" type="text" placeholder="Term to highlight" />
-    <div class="row">
-      <button id="highlight">Highlight</button>
-      <button id="clear">Clear</button>
-    </div>
+    <h1>YT Downloader</h1>
+    <p id="title" class="muted">Checking tab…</p>
+    <label for="quality">Format</label>
+    <select id="quality">
+      <option value="best">Best available</option>
+      <option value="1080">Up to 1080p</option>
+      <option value="720">Up to 720p</option>
+      <option value="480">Up to 480p</option>
+      <option value="audio">Audio only (mp3)</option>
+    </select>
+    <button id="download" disabled>Download</button>
+    <progress id="bar" max="100" value="0" hidden></progress>
+    <p id="status" aria-live="polite"></p>
+    <p class="muted small">Only download content you have the right to save.</p>
     <script src="popup.js"></script>
   </body>
 </html>

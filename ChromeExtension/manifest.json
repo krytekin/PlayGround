@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "Page Helper",
+  "name": "YT Downloader (yt-dlp bridge)",
   "version": "0.1.0",
-  "description": "Starter extension: count words on the current page and highlight a search term.",
-  "permissions": ["activeTab", "scripting", "storage"],
+  "description": "Download the YouTube video in the current tab by handing it to a locally installed yt-dlp.",
+  "permissions": ["activeTab", "nativeMessaging", "storage"],
   "action": {
-    "default_title": "Page Helper",
+    "default_title": "Download this video",
     "default_popup": "popup.html"
   },
   "background": {
