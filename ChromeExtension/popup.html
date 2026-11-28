@@ -6,6 +6,10 @@
   </head>
   <body>
     <h1>YT Downloader</h1>
+    <div id="nohelper" hidden>
+      <p>The download helper isn't installed yet.</p>
+      <button id="opensetup">Open setup</button>
+    </div>
     <p id="title" class="muted">Checking tab…</p>
     <label for="quality">Format</label>
     <select id="quality">
@@ -19,6 +23,7 @@
     <progress id="bar" max="100" value="0" hidden></progress>
     <p id="status" aria-live="polite"></p>
     <p class="muted small">Only download content you have the right to save.</p>
+    <script src="common.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

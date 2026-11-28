@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Native messaging host: receives a YouTube URL from the extension and runs yt-dlp."""
+"""Native messaging host: receives requests from the extension and runs yt-dlp."""
 import json
 import os
 import re
@@ -9,9 +9,12 @@ import subprocess
 import sys
 from urllib.parse import urlparse
 
+HERE = os.path.dirname(os.path.abspath(__file__))
 OUT_DIR = os.path.expanduser("~/Downloads/YouTube")
 ALLOWED_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"}
 EXTRA_PATHS = ["~/.local/bin", "/usr/local/bin", "/opt/homebrew/bin", "/usr/bin"]
+if sys.platform == "win32":
+    EXTRA_PATHS.append(os.path.join(os.environ.get("LOCALAPPDATA", ""), "Microsoft", "WinGet", "Links"))
 
 # Fixed mapping: extension input never reaches the command line except the validated URL.
 QUALITY_ARGS = {
@@ -22,7 +25,6 @@ QUALITY_ARGS = {
     "audio": ["-x", "--audio-format", "mp3"],
 }
 PROGRESS_RE = re.compile(r"\[download\]\s+(\d+(?:\.\d+)?)%")
-
 
 if sys.platform == "win32":
     import msvcrt
@@ -53,9 +55,18 @@ def valid_url(url):
     return p.scheme == "https" and p.hostname in ALLOWED_HOSTS
 
 
-def find_ytdlp():
-    path = os.pathsep.join([os.environ.get("PATH", "")] + [os.path.expanduser(p) for p in EXTRA_PATHS])
-    return shutil.which("yt-dlp", path=path)
+def tool_path():
+    """PATH used to find yt-dlp/ffmpeg: this folder first, then the system PATH and common spots."""
+    parts = [HERE] + os.environ.get("PATH", "").split(os.pathsep) + [os.path.expanduser(p) for p in EXTRA_PATHS]
+    return os.pathsep.join(p for p in parts if p)
+
+
+def find_tool(name):
+    return shutil.which(name, path=tool_path())
+
+
+def ping():
+    send({"type": "pong", "ytdlp": bool(find_tool("yt-dlp")), "ffmpeg": bool(find_tool("ffmpeg"))})
 
 
 def download(msg):
@@ -64,16 +75,16 @@ def download(msg):
         return send({"type": "error", "message": "Not a valid YouTube URL."})
     if quality not in QUALITY_ARGS:
         return send({"type": "error", "message": "Unknown format."})
-    ytdlp = find_ytdlp()
+    ytdlp = find_tool("yt-dlp")
     if not ytdlp:
-        return send({"type": "error", "message": "yt-dlp not found. Install it (e.g. pipx install yt-dlp)."})
+        return send({"type": "error", "message": "yt-dlp not found. Re-run the installer from the extension's setup page."})
 
     os.makedirs(OUT_DIR, exist_ok=True)
     cmd = [ytdlp, "--no-playlist", "--newline", "--print", "after_move:filepath",
            "-P", OUT_DIR, "-o", "%(title).150B [%(id)s].%(ext)s",
            *QUALITY_ARGS[quality], "--", url]
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                            text=True, bufsize=1,
+                            text=True, bufsize=1, env={**os.environ, "PATH": tool_path()},
                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     last_file, tail = None, []
     for line in proc.stdout:
@@ -95,7 +106,11 @@ def download(msg):
 
 def main():
     msg = read_message()
-    if msg and msg.get("action") == "download":
+    if not msg:
+        return
+    if msg.get("action") == "ping":
+        ping()
+    elif msg.get("action") == "download":
         download(msg)
 
 

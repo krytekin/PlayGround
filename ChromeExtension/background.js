@@ -1,6 +1,6 @@
 // Bridges the popup to the native yt-dlp helper and keeps progress in
 // chrome.storage.session so the popup can show it even after being closed.
-const HOST = "com.playground.ytdlp_bridge";
+importScripts("common.js"); // defines HOST
 let port = null;
 
 function setStatus(status) {
@@ -35,7 +35,7 @@ function startDownload({ url, quality }) {
         setStatus({
           state: "error",
           message: err
-            ? `Native helper not reachable: ${err.message}. Did you run native/install.sh?`
+            ? `Native helper not reachable: ${err.message}. Open the extension's setup page to install the helper.`
             : "Helper exited unexpectedly.",
         });
       }
@@ -50,4 +50,9 @@ function startDownload({ url, quality }) {
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg.type === "download") sendResponse(startDownload(msg));
   return false;
+});
+
+// First install: open the setup page that installs the native helper.
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  if (reason === "install") chrome.tabs.create({ url: chrome.runtime.getURL("setup.html") });
 });

@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id);
 let videoUrl = null;
+let helperReady = false;
 
 function isYouTubeVideo(u) {
   try {
@@ -22,10 +23,16 @@ function render(status) {
       status.state === "error" ? `Error: ${status.message}` :
       status.message || "";
   }
-  $("download").disabled = busy || !videoUrl;
+  $("download").disabled = busy || !videoUrl || !helperReady;
 }
 
+$("opensetup").addEventListener("click", () => {
+  chrome.tabs.create({ url: chrome.runtime.getURL("setup.html") });
+});
+
 (async () => {
+  helperReady = !!(await pingHelper());
+  $("nohelper").hidden = helperReady;
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (tab && isYouTubeVideo(tab.url)) {
     videoUrl = tab.url;

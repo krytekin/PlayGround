@@ -1,0 +1,32 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>YT Downloader setup</title>
+    <link rel="stylesheet" href="setup.css" />
+  </head>
+  <body>
+    <main>
+      <h1>YT Downloader setup</h1>
+      <p id="state" class="badge wait">Checking helper…</p>
+
+      <section id="install">
+        <p>Chrome doesn't let extensions install programs themselves, so this needs one quick step:</p>
+        <ol>
+          <li><button id="download">Download installer</button></li>
+          <li id="run-win" hidden>Open the downloaded <code>install-ytdlp-helper.bat</code>. If Chrome or Windows warns about the file, choose <b>Keep</b> / <b>More info → Run anyway</b>.</li>
+          <li id="run-unix" hidden>Run it in a terminal: <code id="cmd">bash ~/Downloads/install-ytdlp-helper.sh</code></li>
+          <li>Come back to this tab. It detects the helper automatically.</li>
+        </ol>
+        <p class="muted">The installer is generated here for this extension (ID <code id="extid"></code>). It copies a small helper script, downloads <code>yt-dlp</code> from its official GitHub releases if you don't have it, installs ffmpeg if missing (Windows: via winget), and registers the helper for this extension only. You can review the file before running it.</p>
+      </section>
+
+      <section id="ready" hidden>
+        <p>All set. Open a YouTube video, click the extension icon and press <b>Download</b>.</p>
+        <p id="tools" class="muted"></p>
+      </section>
+    </main>
+    <script src="common.js"></script>
+    <script src="setup.js"></script>
+  </body>
+</html>
