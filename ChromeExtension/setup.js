@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id);
-let os = "linux";
+let os = "unix"; // "win" or "unix" (macOS and Linux share one installer)
+let lastKey = "";
 
 function toBase64(text) {
   const bytes = new TextEncoder().encode(text);
@@ -21,6 +22,15 @@ async function buildInstaller() {
   return out;
 }
 
+function setOs(next) {
+  os = next;
+  document.querySelectorAll("#os-seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.os === os)));
+  $("run-win").hidden = os !== "win";
+  $("run-unix").hidden = os === "win";
+}
+
+document.querySelectorAll("#os-seg button").forEach((b) => b.addEventListener("click", () => setOs(b.dataset.os)));
+
 $("download").addEventListener("click", async () => {
   const text = await buildInstaller();
   const a = document.createElement("a");
@@ -30,28 +40,70 @@ $("download").addEventListener("click", async () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 });
 
+$("copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText($("cmd").textContent);
+    $("copy").textContent = "Copied";
+    setTimeout(() => ($("copy").textContent = "Copy"), 1500);
+  } catch { /* clipboard unavailable: user can select the text */ }
+});
+
+$("openyt").addEventListener("click", () => chrome.tabs.create({ url: "https://www.youtube.com/" }));
+
+function checkRow(kind, text, detail) {
+  const li = document.createElement("li");
+  li.className = kind;
+  const dot = document.createElement("span");
+  dot.className = "dot";
+  dot.textContent = kind === "ok" ? "✓" : kind === "warn" ? "!" : "×";
+  const label = document.createElement("span");
+  label.textContent = text;
+  li.append(dot, label);
+  if (detail) {
+    const d = document.createElement("span");
+    d.className = "detail";
+    d.textContent = detail;
+    li.append(d);
+  }
+  return li;
+}
+
+function setStatus(state, title, desc) {
+  $("status-card").dataset.state = state;
+  $("status-title").textContent = title;
+  $("status-desc").textContent = desc;
+}
+
 async function refresh() {
   const res = await pingHelper();
-  const state = $("state");
-  if (res) {
-    state.textContent = "Helper installed ✓";
-    state.className = "badge ok";
-    $("install").hidden = true;
-    $("ready").hidden = false;
-    $("tools").textContent =
-      `yt-dlp: ${res.ytdlp ? "found" : "MISSING"} · ffmpeg: ${res.ffmpeg ? "found" : "missing (merging video+audio and mp3 won't work)"}`;
+  const ok = helperOk(res);
+  // Only touch the DOM when something changed, so the page doesn't flicker while polling.
+  const key = JSON.stringify([!!res, ok, res && res.ytdlp, res && res.ffmpeg, res && res.version]);
+  if (key === lastKey) return;
+  lastKey = key;
+
+  $("install").hidden = ok;
+  $("ready").hidden = !ok;
+  if (ok) {
+    setStatus("ready", "Helper installed", "Everything the extension needs is in place.");
+    const list = $("tools");
+    list.replaceChildren(
+      checkRow("ok", "Download helper", `v${res.version}`),
+      res.ytdlp ? checkRow("ok", "yt-dlp") : checkRow("err", "yt-dlp not found", "run the installer again"),
+      res.ffmpeg ? checkRow("ok", "ffmpeg") : checkRow("warn", "ffmpeg not found", "needed for HD merging and MP3"),
+    );
+  } else if (res) {
+    setStatus("outdated", "Helper update available", "Download and run the installer again to update it. Your downloads are unaffected.");
+    $("download-label").textContent = "Download updated installer";
   } else {
-    state.textContent = "Helper not installed";
-    state.className = "badge bad";
-    $("install").hidden = false;
-    $("ready").hidden = true;
+    setStatus("missing", "Helper not installed", "Follow the steps below. It takes about a minute.");
+    $("download-label").textContent = "Download installer";
   }
 }
 
 (async () => {
-  os = (await chrome.runtime.getPlatformInfo()).os;
-  $("run-win").hidden = os !== "win";
-  $("run-unix").hidden = os === "win";
+  const { os: platform } = await chrome.runtime.getPlatformInfo();
+  setOs(platform === "win" ? "win" : "unix");
   $("extid").textContent = chrome.runtime.id;
   await refresh();
   setInterval(refresh, 2000);

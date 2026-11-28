@@ -10,3 +10,18 @@ function pingHelper() {
     });
   });
 }
+
+// Opens the folder containing a downloaded file (needs helper v3+; older helpers exit without replying).
+function revealInFolder(path) {
+  return new Promise((resolve) => {
+    chrome.runtime.sendNativeMessage(HOST, { action: "reveal", path }, (res) => {
+      if (chrome.runtime.lastError || !res) resolve({ ok: false, needsUpdate: true });
+      else if (res.type === "revealed") resolve({ ok: true });
+      else resolve({ ok: false, error: res.message });
+    });
+  });
+}
+
+// Bump together with HOST_VERSION in native/host.py when the helper protocol changes.
+const REQUIRED_HELPER_VERSION = 2;
+const helperOk = (res) => !!res && (res.version || 0) >= REQUIRED_HELPER_VERSION;

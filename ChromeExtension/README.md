@@ -23,6 +23,16 @@ from the setup page (reachable from the popup's **Open setup** button).
   and tells you how to install ffmpeg.
 - Registers the helper for Chrome (and Edge/Brave/Chromium when present), allowed for this extension only.
 
+## Using it
+Open a YouTube video, click the toolbar icon, pick a format (Best, 1080p, 720p, 480p or MP3) and press
+**Download**. The popup shows live progress; when it finishes, **Show in folder** opens the download
+location (the file is selected in Explorer/Finder where the OS supports it). Your last format choice is remembered.
+
+## Updating
+After pulling a new version, reload the extension in `chrome://extensions`. If the popup says
+"The download helper needs an update", open the setup page and run the installer again; the helper
+copy on your machine only changes when you do.
+
 ## Notes
 - The helper only accepts `https` URLs on youtube.com / youtu.be, passes them after `--`, and maps
   the format choice to fixed yt-dlp arguments, so a web page can't inject options.

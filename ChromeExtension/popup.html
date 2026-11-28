@@ -1,28 +1,70 @@
 <!doctype html>
-<html>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>YT Downloader</title>
+    <link rel="stylesheet" href="ui.css" />
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
-    <h1>YT Downloader</h1>
-    <div id="nohelper" hidden>
-      <p>The download helper isn't installed yet.</p>
-      <button id="opensetup">Open setup</button>
-    </div>
-    <p id="title" class="muted">Checking tab…</p>
-    <label for="quality">Format</label>
-    <select id="quality">
-      <option value="best">Best available</option>
-      <option value="1080">Up to 1080p</option>
-      <option value="720">Up to 720p</option>
-      <option value="480">Up to 480p</option>
-      <option value="audio">Audio only (mp3)</option>
-    </select>
-    <button id="download" disabled>Download</button>
-    <progress id="bar" max="100" value="0" hidden></progress>
-    <p id="status" aria-live="polite"></p>
-    <p class="muted small">Only download content you have the right to save.</p>
+    <header class="top">
+      <img src="icons/logo.svg" width="28" height="28" alt="" />
+      <h1>YT Downloader</h1>
+      <button id="gear" class="icon-btn" title="Helper setup" aria-label="Open helper setup">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
+    </header>
+
+    <section id="nohelper" class="notice" hidden>
+      <p id="nohelper-msg">The download helper isn't installed yet.</p>
+      <button id="opensetup" class="btn primary small">Open setup</button>
+    </section>
+
+    <section class="video">
+      <div class="thumb">
+        <img id="thumb" alt="" hidden />
+        <svg id="thumb-empty" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+      </div>
+      <div class="meta">
+        <p class="label">Current video</p>
+        <p id="title" class="title">Checking tab…</p>
+      </div>
+    </section>
+
+    <fieldset id="formats" class="formats">
+      <legend>Format</legend>
+      <label><input type="radio" name="quality" value="best" checked /><span>Best</span></label>
+      <label><input type="radio" name="quality" value="1080" /><span>1080p</span></label>
+      <label><input type="radio" name="quality" value="720" /><span>720p</span></label>
+      <label><input type="radio" name="quality" value="480" /><span>480p</span></label>
+      <label><input type="radio" name="quality" value="audio" /><span>MP3</span></label>
+    </fieldset>
+
+    <button id="download" class="btn primary block" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>
+      Download
+    </button>
+
+    <section id="panel" class="panel" hidden aria-live="polite">
+      <div class="panel-head">
+        <span id="panel-icon" class="pi" aria-hidden="true"></span>
+        <strong id="panel-title"></strong>
+        <button id="dismiss" class="icon-btn" title="Dismiss" aria-label="Dismiss">×</button>
+      </div>
+      <div id="bar" class="bar"><i></i></div>
+      <p id="panel-msg" class="msg"></p>
+      <div class="panel-actions">
+        <button id="reveal" class="btn small" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          Show in folder
+        </button>
+        <button id="fixsetup" class="btn small" hidden>Open setup</button>
+      </div>
+    </section>
+
+    <p class="foot">Only download content you have the right to save.</p>
+
     <script src="common.js"></script>
     <script src="popup.js"></script>
   </body>

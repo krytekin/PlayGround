@@ -1,10 +1,45 @@
-body { width: 300px; padding: 12px; font: 14px system-ui, sans-serif; }
-h1 { font-size: 16px; margin: 0 0 8px; }
-label { display: block; margin: 8px 0 4px; }
-select, button, progress { width: 100%; box-sizing: border-box; padding: 6px; }
-button { margin-top: 10px; }
-progress { margin-top: 10px; padding: 0; }
-#status { word-break: break-word; min-height: 1.2em; }
-.muted { color: #666; }
-.small { font-size: 11px; }
-#title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html { background: var(--bg); }
+body { width: 360px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+
+.top { display: flex; align-items: center; gap: 10px; }
+.top h1 { font-size: 16px; font-weight: 700; flex: 1; letter-spacing: -.01em; }
+.top img { border-radius: 8px; }
+
+.notice { background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.notice p { font-weight: 600; font-size: 13px; }
+
+.video { display: flex; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; box-shadow: var(--shadow); }
+.thumb { width: 96px; height: 54px; flex: none; border-radius: 8px; overflow: hidden; background: var(--surface-2); display: grid; place-items: center; color: var(--muted); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.meta { min-width: 0; }
+.label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.title { font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+
+.formats { border: 0; padding: 0; margin: 0; display: flex; gap: 6px; flex-wrap: wrap; }
+.formats legend { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 0; margin-bottom: 6px; float: left; width: 100%; }
+.formats label { flex: 1; }
+.formats input { position: absolute; opacity: 0; pointer-events: none; }
+.formats span { display: block; text-align: center; padding: 8px 4px; font-weight: 600; font-size: 13px; background: var(--surface); border: 1px solid var(--border); border-radius: 9px; cursor: pointer; transition: all .15s; }
+.formats label:hover span { border-color: var(--muted); }
+.formats input:checked + span { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.formats input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.formats input:disabled + span { opacity: .5; cursor: not-allowed; }
+
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow); }
+.panel-head { display: flex; align-items: center; gap: 8px; }
+.panel-head strong { flex: 1; font-size: 14px; }
+.pi { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; flex: none; }
+.panel[data-state="downloading"] .pi { background: var(--accent-soft); }
+.panel[data-state="downloading"] .pi::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--accent); border-top-color: transparent; animation: spin .8s linear infinite; }
+.panel[data-state="done"] .pi { background: var(--ok-soft); color: var(--ok); }
+.panel[data-state="done"] .pi::before { content: "✓"; }
+.panel[data-state="error"] .pi { background: var(--err-soft); color: var(--err); }
+.panel[data-state="error"] .pi::before { content: "!"; }
+.panel[data-state="done"] .bar, .panel[data-state="error"] .bar { display: none; }
+.msg { color: var(--muted); font-size: 13px; word-break: break-word; }
+.panel[data-state="error"] .msg { color: var(--err); }
+.panel[data-state="done"] .msg { color: var(--text); font-weight: 500; }
+.panel-actions { display: flex; gap: 8px; }
+.panel-actions:empty, .panel-actions:not(:has(.btn:not([hidden]))) { display: none; }
+
+.foot { text-align: center; font-size: 11px; color: var(--muted); }

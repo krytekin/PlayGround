@@ -6,7 +6,7 @@ let port = null;
 function setStatus(status) {
   chrome.storage.session.set({ status });
   const text =
-    status.state === "downloading" ? `${Math.round(status.percent || 0)}` :
+    status.state === "downloading" ? (status.percent == null ? "…" : `${Math.round(status.percent)}`) :
     status.state === "done" ? "OK" :
     status.state === "error" ? "!" : "";
   chrome.action.setBadgeText({ text });
@@ -22,7 +22,7 @@ function startDownload({ url, quality }) {
     if (msg.type === "progress") {
       setStatus({ state: "downloading", percent: msg.percent, message: msg.line });
     } else if (msg.type === "done") {
-      setStatus({ state: "done", percent: 100, message: msg.file || "Saved." });
+      setStatus({ state: "done", percent: 100, message: msg.file || "Saved.", file: msg.file });
     } else if (msg.type === "error") {
       setStatus({ state: "error", message: msg.message });
     }
@@ -49,6 +49,10 @@ function startDownload({ url, quality }) {
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg.type === "download") sendResponse(startDownload(msg));
+  if (msg.type === "clear" && !port) {
+    chrome.storage.session.remove("status");
+    chrome.action.setBadgeText({ text: "" });
+  }
   return false;
 });
 
