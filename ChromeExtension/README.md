@@ -13,8 +13,17 @@ The extension sends the URL to a small native helper (`native/host.py`) that run
    ```
 4. Open a YouTube video, click the extension, choose a format, press **Download**.
 
-Linux and macOS are covered by `install.sh`; Windows needs a registry entry for the host
-(`HKCU\Software\Google\Chrome\NativeMessagingHosts\com.playground.ytdlp_bridge`) and a `.bat` wrapper for `host.py`.
+### Windows
+1. Install Python 3, `yt-dlp` and `ffmpeg` (all must be on PATH):
+   ```powershell
+   winget install Python.Python.3.12 yt-dlp.yt-dlp Gyan.FFmpeg
+   ```
+2. Load the extension unpacked (step 2 above) and copy its ID.
+3. Register the helper (writes the host manifest and the Chrome/Edge registry keys under HKCU):
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File native\install.ps1 -ExtensionId <extension-id>
+   ```
+4. Restart Chrome, then use the extension as above.
 
 ## Notes
 - The helper only accepts `https` URLs on youtube.com / youtu.be, passes them after `--`, and maps

@@ -24,6 +24,13 @@ QUALITY_ARGS = {
 PROGRESS_RE = re.compile(r"\[download\]\s+(\d+(?:\.\d+)?)%")
 
 
+if sys.platform == "win32":
+    import msvcrt
+    # Native messaging is binary; stop Windows from translating newlines.
+    msvcrt.setmode(sys.stdin.fileno(), os.O_BINARY)
+    msvcrt.setmode(sys.stdout.fileno(), os.O_BINARY)
+
+
 def read_message():
     raw = sys.stdin.buffer.read(4)
     if len(raw) < 4:
@@ -66,7 +73,8 @@ def download(msg):
            "-P", OUT_DIR, "-o", "%(title).150B [%(id)s].%(ext)s",
            *QUALITY_ARGS[quality], "--", url]
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                            text=True, bufsize=1)
+                            text=True, bufsize=1,
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     last_file, tail = None, []
     for line in proc.stdout:
         line = line.rstrip()
