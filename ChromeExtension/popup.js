@@ -17,7 +17,8 @@ function render(status) {
   const busy = status && status.state === "downloading";
   $("bar").hidden = !busy;
   if (status) {
-    $("bar").value = status.percent || 0;
+    if (status.percent == null) $("bar").removeAttribute("value"); // indeterminate (merging, unknown size)
+    else $("bar").value = status.percent;
     $("status").textContent =
       status.state === "done" ? `Done: ${status.message}` :
       status.state === "error" ? `Error: ${status.message}` :
@@ -31,8 +32,10 @@ $("opensetup").addEventListener("click", () => {
 });
 
 (async () => {
-  helperReady = !!(await pingHelper());
+  const helper = await pingHelper();
+  helperReady = helperOk(helper);
   $("nohelper").hidden = helperReady;
+  if (helper && !helperReady) $("nohelper-msg").textContent = "The download helper needs an update.";
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (tab && isYouTubeVideo(tab.url)) {
     videoUrl = tab.url;

@@ -6,7 +6,7 @@ let port = null;
 function setStatus(status) {
   chrome.storage.session.set({ status });
   const text =
-    status.state === "downloading" ? `${Math.round(status.percent || 0)}` :
+    status.state === "downloading" ? (status.percent == null ? "…" : `${Math.round(status.percent)}`) :
     status.state === "done" ? "OK" :
     status.state === "error" ? "!" : "";
   chrome.action.setBadgeText({ text });

@@ -33,7 +33,7 @@ $("download").addEventListener("click", async () => {
 async function refresh() {
   const res = await pingHelper();
   const state = $("state");
-  if (res) {
+  if (helperOk(res)) {
     state.textContent = "Helper installed ✓";
     state.className = "badge ok";
     $("install").hidden = true;
@@ -41,7 +41,7 @@ async function refresh() {
     $("tools").textContent =
       `yt-dlp: ${res.ytdlp ? "found" : "MISSING"} · ffmpeg: ${res.ffmpeg ? "found" : "missing (merging video+audio and mp3 won't work)"}`;
   } else {
-    state.textContent = "Helper not installed";
+    state.textContent = res ? "Helper needs an update - download and run the installer again" : "Helper not installed";
     state.className = "badge bad";
     $("install").hidden = false;
     $("ready").hidden = true;

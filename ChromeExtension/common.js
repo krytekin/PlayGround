@@ -10,3 +10,7 @@ function pingHelper() {
     });
   });
 }
+
+// Bump together with HOST_VERSION in native/host.py when the helper protocol changes.
+const REQUIRED_HELPER_VERSION = 2;
+const helperOk = (res) => !!res && (res.version || 0) >= REQUIRED_HELPER_VERSION;
