@@ -1,0 +1,10 @@
+body { width: 300px; padding: 12px; font: 14px system-ui, sans-serif; }
+h1 { font-size: 16px; margin: 0 0 8px; }
+label { display: block; margin: 8px 0 4px; }
+select, button, progress { width: 100%; box-sizing: border-box; padding: 6px; }
+button { margin-top: 10px; }
+progress { margin-top: 10px; padding: 0; }
+#status { word-break: break-word; min-height: 1.2em; }
+.muted { color: #666; }
+.small { font-size: 11px; }
+#title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

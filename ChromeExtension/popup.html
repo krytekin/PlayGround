@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <h1>YT Downloader</h1>
+    <div id="nohelper" hidden>
+      <p>The download helper isn't installed yet.</p>
+      <button id="opensetup">Open setup</button>
+    </div>
+    <p id="title" class="muted">Checking tab…</p>
+    <label for="quality">Format</label>
+    <select id="quality">
+      <option value="best">Best available</option>
+      <option value="1080">Up to 1080p</option>
+      <option value="720">Up to 720p</option>
+      <option value="480">Up to 480p</option>
+      <option value="audio">Audio only (mp3)</option>
+    </select>
+    <button id="download" disabled>Download</button>
+    <progress id="bar" max="100" value="0" hidden></progress>
+    <p id="status" aria-live="polite"></p>
+    <p class="muted small">Only download content you have the right to save.</p>
+    <script src="common.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

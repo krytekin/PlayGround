@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "YT Downloader (yt-dlp bridge)",
+  "version": "0.1.0",
+  "description": "Download the YouTube video in the current tab by handing it to a locally installed yt-dlp.",
+  "permissions": ["activeTab", "nativeMessaging", "storage"],
+  "action": {
+    "default_title": "Download this video",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}
