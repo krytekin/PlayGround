@@ -1,31 +1,111 @@
 <!doctype html>
-<html>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>YT Downloader setup</title>
+    <link rel="icon" href="icons/icon-32.png" />
+    <link rel="stylesheet" href="ui.css" />
     <link rel="stylesheet" href="setup.css" />
   </head>
   <body>
-    <main>
-      <h1>YT Downloader setup</h1>
-      <p id="state" class="badge wait">Checking helper…</p>
+    <div class="shell">
+      <header class="hero">
+        <img src="icons/logo.svg" width="56" height="56" alt="" />
+        <div>
+          <h1>YT Downloader</h1>
+          <p class="muted">Save the YouTube video you're watching with one click. Powered by <code>yt-dlp</code>.</p>
+        </div>
+      </header>
 
-      <section id="install">
-        <p>Chrome doesn't let extensions install programs themselves, so this needs one quick step:</p>
-        <ol>
-          <li><button id="download">Download installer</button></li>
-          <li id="run-win" hidden>Open the downloaded <code>install-ytdlp-helper.bat</code>. If Chrome or Windows warns about the file, choose <b>Keep</b> / <b>More info → Run anyway</b>.</li>
-          <li id="run-unix" hidden>Run it in a terminal: <code id="cmd">bash ~/Downloads/install-ytdlp-helper.sh</code></li>
-          <li>Come back to this tab. It detects the helper automatically.</li>
+      <section id="status-card" class="card status" data-state="checking" aria-live="polite">
+        <div class="status-icon" aria-hidden="true"></div>
+        <div>
+          <h2 id="status-title">Checking for the helper…</h2>
+          <p id="status-desc" class="muted"></p>
+        </div>
+      </section>
+
+      <section id="install" class="card" hidden>
+        <div class="card-head">
+          <div>
+            <h2>Finish setup</h2>
+            <p class="muted">Browsers can't install programs from an extension, so this takes one quick step.</p>
+          </div>
+          <div class="seg" id="os-seg" role="group" aria-label="Operating system">
+            <button data-os="win" aria-pressed="false">Windows</button>
+            <button data-os="unix" aria-pressed="false">macOS / Linux</button>
+          </div>
+        </div>
+
+        <ol class="steps">
+          <li>
+            <span class="num">1</span>
+            <div class="step-body">
+              <h3>Download the installer</h3>
+              <p class="muted">It's generated for this extension, so there's nothing to copy or configure.</p>
+              <button id="download" class="btn primary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>
+                <span id="download-label">Download installer</span>
+              </button>
+            </div>
+          </li>
+          <li>
+            <span class="num">2</span>
+            <div class="step-body">
+              <h3>Run it</h3>
+              <div id="run-win">
+                <p class="muted">Open <code>install-ytdlp-helper.bat</code> from your downloads. If Chrome or Windows shows a warning, choose <b>Keep</b>, then <b>More info → Run anyway</b>.</p>
+              </div>
+              <div id="run-unix" hidden>
+                <p class="muted">Run this in a terminal:</p>
+                <div class="cmd">
+                  <code id="cmd">bash ~/Downloads/install-ytdlp-helper.sh</code>
+                  <button id="copy" class="btn small">Copy</button>
+                </div>
+              </div>
+            </div>
+          </li>
+          <li>
+            <span class="num">3</span>
+            <div class="step-body">
+              <h3>Come back to this tab</h3>
+              <p class="waiting muted"><span class="spinner"></span> Waiting for the helper. It's detected automatically.</p>
+            </div>
+          </li>
         </ol>
-        <p class="muted">The installer is generated here for this extension (ID <code id="extid"></code>). It copies a small helper script, downloads <code>yt-dlp</code> from its official GitHub releases if you don't have it, installs ffmpeg if missing (Windows: via winget), and registers the helper for this extension only. You can review the file before running it.</p>
+
+        <details>
+          <summary>What does the installer do?</summary>
+          <ul>
+            <li>Copies a small helper script into your user folder (nothing system-wide).</li>
+            <li>Downloads <code>yt-dlp</code> from its official GitHub releases if you don't have it.</li>
+            <li>Installs ffmpeg (Windows, via <code>winget</code>) if it's missing. It's needed to merge HD video and audio, and for MP3.</li>
+            <li>Registers the helper with Chrome (and Edge, Brave, Chromium if present) for this extension only.</li>
+          </ul>
+          <p class="muted">The file is plain text, so you can read it before you run it.</p>
+        </details>
       </section>
 
-      <section id="ready" hidden>
-        <p>All set. Open a YouTube video, click the extension icon and press <b>Download</b>.</p>
-        <p id="tools" class="muted"></p>
+      <section id="ready" class="card" hidden>
+        <h2>You're all set</h2>
+        <ul id="tools" class="checks"></ul>
+        <ol class="howto">
+          <li><span class="num">1</span><span>Open any YouTube video.</span></li>
+          <li><span class="num">2</span><span>Click the <b>YT Downloader</b> icon in the toolbar. Pin it from the puzzle-piece menu to keep it visible.</span></li>
+          <li><span class="num">3</span><span>Pick a format and press <b>Download</b>. Your files land in <code>Downloads/YouTube</code>.</span></li>
+        </ol>
+        <div class="actions">
+          <button id="openyt" class="btn primary">Open YouTube</button>
+        </div>
       </section>
-    </main>
+
+      <footer>
+        <p class="muted">Only download content you own or have permission to save. YouTube's Terms of Service restrict downloading.</p>
+        <p class="muted">Extension ID: <code id="extid"></code></p>
+      </footer>
+    </div>
+
     <script src="common.js"></script>
     <script src="setup.js"></script>
   </body>

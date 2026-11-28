@@ -24,7 +24,7 @@ QUALITY_ARGS = {
     "480": ["-f", "bv*[height<=480]+ba/b[height<=480]/b"],
     "audio": ["-x", "--audio-format", "mp3"],
 }
-HOST_VERSION = 2  # bump when the extension needs a newer helper (see REQUIRED_HELPER_VERSION in common.js)
+HOST_VERSION = 3  # bump when the extension needs a newer helper (see REQUIRED_HELPER_VERSION in common.js)
 
 # Machine-readable progress lines (yt-dlp's default progress output is suppressed by --print).
 DOWNLOAD_TEMPLATE = ("download:YTB|%(info.format_id)s|%(info.vcodec)s|%(info.acodec)s|"
@@ -152,6 +152,33 @@ class Progress:
             send({"type": "progress", "percent": None, "line": PP_LABELS.get(pp, f"Processing ({pp})…")})
 
 
+def reveal(msg):
+    """Open the download folder (selecting the file where the OS supports it). Only paths inside OUT_DIR."""
+    root = os.path.realpath(OUT_DIR)
+    path = os.path.realpath(msg.get("path") or root)
+    try:
+        inside = os.path.commonpath([root, path]) == root
+    except ValueError:  # e.g. a different drive on Windows
+        inside = False
+    if not inside:
+        return send({"type": "error", "message": "Path is outside the download folder."})
+    if not os.path.exists(path):
+        path = root
+    os.makedirs(root, exist_ok=True)
+    quiet = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+    if sys.platform == "win32":
+        cmd = ["explorer", "/select,", path] if os.path.isfile(path) else ["explorer", path]
+    elif sys.platform == "darwin":
+        cmd = ["open", "-R", path] if os.path.isfile(path) else ["open", path]
+    else:
+        cmd = ["xdg-open", os.path.dirname(path) if os.path.isfile(path) else path]
+    try:
+        subprocess.Popen(cmd, **quiet)
+    except OSError as e:
+        return send({"type": "error", "message": f"Could not open the folder: {e}"})
+    send({"type": "revealed"})
+
+
 def download(msg):
     url, quality = msg.get("url", ""), msg.get("quality", "best")
     if not valid_url(url):
@@ -202,6 +229,8 @@ def main():
         ping()
     elif msg.get("action") == "download":
         download(msg)
+    elif msg.get("action") == "reveal":
+        reveal(msg)
 
 
 if __name__ == "__main__":
