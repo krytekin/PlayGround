@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs the YT Downloader helper for Chrome/Chromium/Edge/Brave on Linux and macOS.
+# Installs the YT Downloader helper for Chrome/Chromium/Edge/Brave/Opera on Linux and macOS.
 set -euo pipefail
 
 EXT_ID='@@EXT_ID@@'
@@ -34,10 +34,10 @@ command -v ffmpeg >/dev/null || echo "  ffmpeg not found. Install it: 'sudo apt 
 echo "[4/4] Registering with browsers"
 if [ "$(uname -s)" = Darwin ]; then
   base="$HOME/Library/Application Support"
-  browsers=("Google/Chrome" "Chromium" "Microsoft Edge" "BraveSoftware/Brave-Browser")
+  browsers=("Google/Chrome" "Chromium" "Microsoft Edge" "BraveSoftware/Brave-Browser" "com.operasoftware.Opera")
 else
   base="$HOME/.config"
-  browsers=("google-chrome" "chromium" "microsoft-edge" "BraveSoftware/Brave-Browser")
+  browsers=("google-chrome" "chromium" "microsoft-edge" "BraveSoftware/Brave-Browser" "opera")
 fi
 for b in "${browsers[@]}"; do
   # Always register Chrome (first entry); others only if that browser has a profile folder.

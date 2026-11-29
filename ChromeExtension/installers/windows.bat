@@ -54,7 +54,7 @@ exit /b
         }
     }
 
-    Write-Host '[5/5] Registering with Chrome and Edge...'
+    Write-Host '[5/5] Registering with Chrome, Edge and Opera...'
     $manifestPath = Join-Path $Dir "$Name.json"
     [ordered]@{
         name            = $Name
@@ -63,7 +63,10 @@ exit /b
         type            = 'stdio'
         allowed_origins = @("chrome-extension://$ExtId/")
     } | ConvertTo-Json | Set-Content -Path $manifestPath -Encoding ASCII
-    foreach ($root in @('HKCU:\Software\Google\Chrome\NativeMessagingHosts', 'HKCU:\Software\Microsoft\Edge\NativeMessagingHosts')) {
+    # Chrome and Edge are well documented. Chromium-based Opera reads one of the other two keys (unverified which).
+    $roots = @('HKCU:\Software\Google\Chrome\NativeMessagingHosts', 'HKCU:\Software\Microsoft\Edge\NativeMessagingHosts',
+               'HKCU:\Software\Chromium\NativeMessagingHosts', 'HKCU:\Software\Opera Software\NativeMessagingHosts')
+    foreach ($root in $roots) {
         $key = Join-Path $root $Name
         New-Item -Path $key -Force | Out-Null
         Set-ItemProperty -Path $key -Name '(default)' -Value $manifestPath
