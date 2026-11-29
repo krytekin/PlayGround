@@ -24,13 +24,17 @@ QUALITY_ARGS = {
     "480": ["-f", "bv*[height<=480]+ba/b[height<=480]/b"],
     "audio": ["-x", "--audio-format", "mp3"],
 }
-HOST_VERSION = 3  # bump when the extension needs a newer helper (see REQUIRED_HELPER_VERSION in common.js)
+HOST_VERSION = 4  # bump when the extension needs a newer helper (see REQUIRED_HELPER_VERSION in common.js)
 
 # Machine-readable progress lines (yt-dlp's default progress output is suppressed by --print).
 DOWNLOAD_TEMPLATE = ("download:YTB|%(info.format_id)s|%(info.vcodec)s|%(info.acodec)s|"
                      "%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|"
                      "%(progress.fragment_index)s|%(progress.fragment_count)s|%(progress.speed)s|%(progress.eta)s")
 POSTPROCESS_TEMPLATE = "postprocess:YTP|%(progress.status)s|%(progress.postprocessor)s"
+# Printed once before downloading: the size of each stream, in download order (NA when unknown).
+SIZES_PRINT = ("before_dl:YTS|%(requested_formats.0.filesize,requested_formats.0.filesize_approx,filesize,filesize_approx)s|"
+               "%(requested_formats.1.filesize,requested_formats.1.filesize_approx)s")
+LOG_FILE = os.path.join(HERE, "last-download.log")
 FILE_MARKER = "YTB_FILE:"
 PP_LABELS = {
     "Merger": "Merging video and audio…",
@@ -102,13 +106,28 @@ def human_eta(seconds):
 
 
 class Progress:
-    """Turns yt-dlp's per-stream progress into one overall percentage."""
+    """Turns yt-dlp's per-stream progress into one overall percentage that never moves backwards."""
 
     def __init__(self, audio_only):
         self.audio_only = audio_only
-        self.streams = []  # format ids in order of first appearance
+        self.streams = []    # format ids in order of first appearance
+        self.sizes = []      # stream sizes from the before_dl line, in download order
+        self.overall = 0.0
         self.last_sent = 0.0
         self.last_stream = None
+
+    def sizes_line(self, parts):
+        self.sizes = [num(p) for p in parts]
+
+    def weights(self, expected):
+        """Share of the overall bar each stream gets: by real size when known, else a typical split."""
+        if expected == 1:
+            return [1.0]
+        sizes = self.sizes[:expected]
+        if len(sizes) == expected and all(sizes):
+            total = sum(sizes)
+            return [x / total for x in sizes]
+        return [0.9, 0.1] if expected == 2 else [1.0 / expected] * expected
 
     def download_line(self, parts):
         fid, vcodec, acodec = parts[0], parts[1], parts[2]
@@ -123,11 +142,14 @@ class Progress:
         complete = vcodec != "none" and acodec != "none"
         expected = max(1 if (self.audio_only or complete) else 2, len(self.streams))
 
-        size = total or estimate
-        if size and done is not None:
-            frac = min(done / size, 1.0)
+        # Prefer exact numbers. Byte estimates for fragmented streams are wildly off early on
+        # (extrapolated from the first tiny fragments), so they are the last resort.
+        if total and done is not None:
+            frac = done / total
         elif frag_n and frag_i is not None:
-            frac = min(frag_i / frag_n, 1.0)
+            frac = frag_i / frag_n
+        elif estimate and done is not None:
+            frac = min(done / estimate, 0.99)
         else:
             frac = None
 
@@ -136,15 +158,21 @@ class Progress:
         else:
             kind = "video" if acodec == "none" else "audio" if vcodec == "none" else "stream"
             label = f"Downloading {kind} ({idx + 1}/{expected})"
-        message = label if frac is None else f"{label} {frac * 100:.0f}%"
+        if frac is None:
+            message = f"{label}…"
+        else:
+            frac = min(max(frac, 0.0), 1.0)
+            message = f"{label} {frac * 100:.0f}%"
+            w = self.weights(expected)
+            reached = (sum(w[:idx]) + w[idx] * frac) * 100
+            self.overall = max(self.overall, min(99.0, reached))
         message += human_rate(speed) + human_eta(eta)
-        overall = None if frac is None else min(99.0, (idx + frac) / expected * 100)
 
         # Throttle updates, but always send the first update of each stream.
         now = time.monotonic()
         if idx != self.last_stream or now - self.last_sent >= 0.25:
             self.last_stream, self.last_sent = idx, now
-            send({"type": "progress", "percent": overall, "line": message})
+            send({"type": "progress", "percent": self.overall, "line": message})
 
     def postprocess_line(self, parts):
         status, pp = parts[0], parts[1]
@@ -152,31 +180,14 @@ class Progress:
             send({"type": "progress", "percent": None, "line": PP_LABELS.get(pp, f"Processing ({pp})…")})
 
 
-def reveal(msg):
-    """Open the download folder (selecting the file where the OS supports it). Only paths inside OUT_DIR."""
-    root = os.path.realpath(OUT_DIR)
-    path = os.path.realpath(msg.get("path") or root)
+def open_log(cmd):
+    """Per-download debug log next to the helper (overwritten each time). Never fatal."""
     try:
-        inside = os.path.commonpath([root, path]) == root
-    except ValueError:  # e.g. a different drive on Windows
-        inside = False
-    if not inside:
-        return send({"type": "error", "message": "Path is outside the download folder."})
-    if not os.path.exists(path):
-        path = root
-    os.makedirs(root, exist_ok=True)
-    quiet = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
-    if sys.platform == "win32":
-        cmd = ["explorer", "/select,", path] if os.path.isfile(path) else ["explorer", path]
-    elif sys.platform == "darwin":
-        cmd = ["open", "-R", path] if os.path.isfile(path) else ["open", path]
-    else:
-        cmd = ["xdg-open", os.path.dirname(path) if os.path.isfile(path) else path]
-    try:
-        subprocess.Popen(cmd, **quiet)
-    except OSError as e:
-        return send({"type": "error", "message": f"Could not open the folder: {e}"})
-    send({"type": "revealed"})
+        log = open(LOG_FILE, "w", encoding="utf-8")
+        log.write("command: " + " ".join(cmd) + "\n")
+        return log
+    except OSError:
+        return None
 
 
 def download(msg):
@@ -193,6 +204,7 @@ def download(msg):
     # --print implies --quiet (which hides progress), so --no-quiet is required.
     cmd = [ytdlp, "--no-playlist", "--newline", "--no-quiet", "--no-warnings",
            "--print", f"after_move:{FILE_MARKER}%(filepath)s",
+           "--print", SIZES_PRINT,
            "--progress-template", DOWNLOAD_TEMPLATE,
            "--progress-template", POSTPROCESS_TEMPLATE,
            "-P", OUT_DIR, "-o", "%(title).150B [%(id)s].%(ext)s",
@@ -203,9 +215,17 @@ def download(msg):
                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     progress = Progress(audio_only=(quality == "audio"))
     last_file, tail = None, []
+    log = open_log(cmd)
+    seen = 0
     for line in proc.stdout:
         line = line.rstrip()
-        if line.startswith("YTB|"):
+        seen += line.startswith("YTB|")
+        # Keep the log small: all normal lines, but only a sample of the progress lines.
+        if log and (not line.startswith("YTB|") or seen <= 40 or seen % 25 == 0):
+            log.write(line + "\n")
+        if line.startswith("YTS|"):
+            progress.sizes_line(line.split("|")[1:])
+        elif line.startswith("YTB|"):
             progress.download_line(line.split("|")[1:])
         elif line.startswith("YTP|"):
             progress.postprocess_line(line.split("|")[1:])
@@ -215,6 +235,9 @@ def download(msg):
             tail.append(line)
             tail = tail[-5:]
     code = proc.wait()
+    if log:
+        log.write(f"exit code {code}\n")
+        log.close()
     if code == 0:
         send({"type": "done", "file": last_file})
     else:

@@ -23,5 +23,5 @@ function revealInFolder(path) {
 }
 
 // Bump together with HOST_VERSION in native/host.py when the helper protocol changes.
-const REQUIRED_HELPER_VERSION = 2;
+const REQUIRED_HELPER_VERSION = 4;
 const helperOk = (res) => !!res && (res.version || 0) >= REQUIRED_HELPER_VERSION;
