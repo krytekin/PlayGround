@@ -190,6 +190,33 @@ def open_log(cmd):
         return None
 
 
+def reveal(msg):
+    """Open the download folder (selecting the file where the OS supports it). Only paths inside OUT_DIR."""
+    root = os.path.realpath(OUT_DIR)
+    path = os.path.realpath(msg.get("path") or root)
+    try:
+        inside = os.path.commonpath([root, path]) == root
+    except ValueError:  # e.g. a different drive on Windows
+        inside = False
+    if not inside:
+        return send({"type": "error", "message": "Path is outside the download folder."})
+    if not os.path.exists(path):
+        path = root
+    os.makedirs(root, exist_ok=True)
+    quiet = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+    if sys.platform == "win32":
+        cmd = ["explorer", "/select,", path] if os.path.isfile(path) else ["explorer", path]
+    elif sys.platform == "darwin":
+        cmd = ["open", "-R", path] if os.path.isfile(path) else ["open", path]
+    else:
+        cmd = ["xdg-open", os.path.dirname(path) if os.path.isfile(path) else path]
+    try:
+        subprocess.Popen(cmd, **quiet)
+    except OSError as e:
+        return send({"type": "error", "message": f"Could not open the folder: {e}"})
+    send({"type": "revealed"})
+
+
 def download(msg):
     url, quality = msg.get("url", ""), msg.get("quality", "best")
     if not valid_url(url):
